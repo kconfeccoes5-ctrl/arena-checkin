@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check-in da arena</title>
+<meta name="claude:search" content="App de check-in para arena de beach tennis e futevôlei. O atleta registra entrada e saída escolhendo a quadra, vê o tempo jogado e quanto deve; o valor da hora de quadra é dividido por minuto entre quem está jogando. O dono vê as quadras em uso, alertas e o financeiro por atleta. Visual de areia com quadras desenhadas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f4ee,#161513);--card:light-dark(#fdfbf7,#1c1a18);--raise:light-dark(#efe9df,#262421);
+--ink:light-dark(#1f1b16,#efe9de);--ink2:light-dark(#5e554a,#aaa398);--mute:light-dark(#7b7266,#8a847a);
+--line:light-dark(rgba(31,27,22,.09),rgba(239,233,222,.09));
+--acc:light-dark(#c2410c,#f27a45);--accbg:light-dark(#fbe9df,#3a2419);--ok:light-dark(#15803d,#4cc38a);--okbg:light-dark(#e4f2e8,#17301f);
+--court:#2a6fa8;--sand:#e8cf98;--sand2:#d8b779;
+--ease:cubic-bezier(.22,1,.36,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "Instrument Sans",Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-weight:500;line-height:1.2;margin:0}
+h1{font-size:17px}
+h2{font-size:17px;margin-bottom:12px}
+h3{font-size:15px}
+.meta,.num{font-size:13px;color:var(--mute)}
+.num{font-size:14px;color:var(--ink);font-weight:500}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;border:0;border-radius:10px;padding:10px 16px;background:var(--ink);color:var(--bg);font-weight:500;cursor:pointer;transition:background-color .15s var(--ease),transform .15s var(--ease)}
+button:active{transform:scale(.98)}
+button.alt{background:var(--raise);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+button.hot{background:var(--acc);color:#fff}
+button.sm{min-height:32px;padding:4px 12px;font-size:14px;border-radius:6px}
+button:disabled{opacity:.55}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select{min-height:44px;width:100%;border:0;box-shadow:inset 0 0 0 1px var(--line);border-radius:10px;padding:8px 12px;background:var(--raise);color:var(--ink)}
+input::placeholder{color:var(--mute)}
+label{display:block;font-size:13px;color:var(--ink2);margin-bottom:4px}
+.top{background:var(--card);border-bottom:1px solid var(--line);padding:12px max(4vw,16px);position:sticky;top:0;z-index:5}
+.top .row{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1240px;margin:auto}
+.brand{display:flex;gap:12px;align-items:center}
+.mark{flex:none;width:32px;height:32px;border-radius:8px;background:var(--sand);position:relative;overflow:hidden}
+.mark::before{content:"";position:absolute;inset:6px;border:1.5px solid var(--court);border-radius:1px}
+.mark i{position:absolute;left:15px;top:3px;bottom:3px;width:2px;background:var(--ink)}
+.top small{display:block;color:var(--ink2);font-size:13px}
+#clock{text-align:right;white-space:nowrap}@media(max-width:600px){#clock{display:none}}
+nav{display:flex;gap:4px;max-width:1240px;margin:12px auto 0;background:var(--raise);border-radius:10px;padding:4px}
+nav a{flex:1;text-align:center;color:var(--ink2);text-decoration:none;padding:6px;border-radius:6px;font-weight:500;font-size:14px;transition:background-color .15s var(--ease)}
+nav a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06),inset 0 0 0 1px var(--line)}
+main{max-width:1240px;margin:auto;padding:16px max(4vw,16px) 48px}
+.note{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);padding:12px 16px;border-radius:10px;margin-bottom:16px;font-size:14px;color:var(--ink2)}
+.hide{display:none!important}
+.gap{margin-top:12px}
+.sec{margin:24px 0 12px}.sec h2{margin:0}
+.courts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.court{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:14px;padding:12px}
+.court header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 4px 12px}
+.pill{font-size:12px;padding:2px 8px;border-radius:6px;background:var(--raise);color:var(--ink2);white-space:nowrap}
+.pill.warn{background:var(--accbg);color:var(--acc)}.pill.ok{background:var(--okbg);color:var(--ok)}
+.field{position:relative;aspect-ratio:2.2/1;background:linear-gradient(180deg,var(--sand),var(--sand2));border-radius:6px;box-shadow:inset 0 -12px 24px rgba(120,80,20,.12)}
+.field .lines{position:absolute;inset:10% 7%;border:2px solid var(--court);border-radius:1px;opacity:.9}
+.field .net{position:absolute;top:4%;bottom:4%;left:50%;width:2px;margin-left:-1px;background:#2b2a27;box-shadow:2px 0 0 rgba(0,0,0,.1)}
+.field .side{position:absolute;top:14%;bottom:14%;display:flex;flex-direction:column;justify-content:space-around;align-items:center;gap:4px;width:38%}
+.field .l{left:9%}.field .r{right:9%}
+.chip{background:#fdfbf7;color:#1f1b16;border-radius:6px;padding:2px 8px;font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 1px 2px rgba(60,40,10,.25)}
+.chip b{font-weight:500}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:#7a6438;font-size:13px}
+.court .money{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 0;font-size:13px;color:var(--ink2)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px;align-items:start}
+.panel{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:14px;padding:16px}
+.list{display:grid;gap:2px;margin-top:8px;max-height:440px;overflow:auto}
+.who{display:flex;align-items:center;gap:12px;padding:8px;border-radius:8px;background:transparent;box-shadow:none;text-align:left;color:var(--ink);font-weight:400;width:100%;min-height:52px}
+.who:hover{background:var(--raise)}
+.av{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--raise);font-size:12px;font-weight:500;color:var(--ink2)}
+.who .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who .st{font-size:13px;color:var(--mute);white-space:nowrap;display:flex;align-items:center;gap:6px}
+.who.in .st{color:var(--ok)}
+.who.in .st::before,.dot{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kpis.two{grid-template-columns:1fr 1fr;margin:12px 0}
+.kpi{padding:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:14px}
+.kpi small{display:block;font-size:13px;color:var(--ink2)}
+.kpi small:last-child{color:var(--mute);font-size:12px}
+.kpi b{display:block;font-size:clamp(22px,5vw,28px);font-weight:500;line-height:1;margin:8px 0;white-space:nowrap}
+.kpi b.acc{color:var(--acc)}
+@media(max-width:560px){.kpis{grid-template-columns:1fr 1fr}.kpis:not(.two) .kpi:first-child{grid-column:1/-1}}
+.big{background:var(--card);box-shadow:inset 0 0 0 1px var(--line);border-radius:16px;padding:20px}
+.big .lab{font-size:14px;color:var(--ink2);display:flex;align-items:center;gap:8px}
+.big .val{font-size:clamp(44px,12vw,56px);font-weight:500;line-height:1;margin:12px 0 8px;letter-spacing:-.02em}
+.big .out{font-size:28px;font-weight:500;line-height:1.15;margin:8px 0}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btns button{flex:1 1 140px}
+.rows{display:grid}
+.r{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px;padding:8px 0;border-bottom:1px solid var(--line)}
+.r:last-child{border-bottom:0}
+.r .a{overflow:hidden}.r .a div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r .a small{color:var(--mute);font-size:13px}
+.r .b{display:flex;align-items:center;gap:12px;flex:none}
+.tag{font-size:12px;padding:2px 8px;border-radius:6px;background:var(--raise);color:var(--ink2)}
+.tag.due{background:var(--accbg);color:var(--acc)}.tag.live{background:var(--okbg);color:var(--ok)}
+.use{margin:12px 0}.use>div:first-child{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.bar{height:6px;background:var(--raise);border-radius:3px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--ink2);border-radius:3px}
+.seg{display:inline-flex;gap:4px;background:var(--raise);border-radius:10px;padding:4px;margin-bottom:8px;max-width:100%;overflow-x:auto}
+.seg button{background:transparent;color:var(--ink2);min-height:32px;padding:4px 12px;font-size:14px;border-radius:6px;flex:none;box-shadow:none}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06),inset 0 0 0 1px var(--line)}
+.alert{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 12px;align-items:center;padding:12px;margin-bottom:8px;background:var(--accbg);border-radius:10px;font-size:14px}
+.alert button{background:var(--card);color:var(--ink)}
+.form{display:grid;gap:12px}
+.dlg{position:fixed;inset:0;background:rgba(20,16,12,.45);display:grid;place-items:end center;padding:12px;z-index:9}
+@media(min-width:600px){.dlg{place-items:center}}
+.dlg>div{background:var(--card);border-radius:16px;padding:20px;width:min(440px,100%);max-height:90vh;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.dlg p{margin:4px 0 12px;color:var(--ink2)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:10px;z-index:10;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.mute{color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.chip{transition:transform .2s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <div class="brand"><span class="mark" aria-hidden="true"><i></i></span><div><h1 id="arenaNome">Arena</h1><small id="arenaInfo">Carregando</small></div></div>
+    <small id="clock" class="meta"></small>
+  </div>
+  <nav>
+    <a href="#entrada" id="tab-entrada">Entrada</a>
+    <a href="#atleta" id="tab-atleta">Atleta</a>
+    <a href="#dono" id="tab-dono">Dono</a>
+  </nav>
+</header>
+<main>
+  <div id="modo" class="note hide"></div>
+
+  <!-- ENTRADA: celular fixo na entrada da arena -->
+  <section id="v-entrada">
+    <div class="grid2">
+      <div class="panel">
+        <h2>Passe a pulseira</h2>
+        <form id="fTag" class="form">
+          <div><label for="tag">Código da pulseira ou cartão</label>
+          <input id="tag" autocomplete="off" placeholder="Aproxime a pulseira"></div>
+        </form>
+        <div class="btns"><button class="hot hide" id="nfcBtn">Ligar leitor NFC deste celular</button></div>
+        <p class="mute" id="nfcMsg">Um leitor NFC USB ligado ao celular digita o código aqui sozinho. Para usar o NFC do próprio celular, abra esta página no Chrome de um Android, fora do Claude.</p>
+      </div>
+      <div class="panel">
+        <h2>Ou toque no seu nome</h2>
+        <input id="buscaE" placeholder="Buscar" autocomplete="off" aria-label="Buscar atleta">
+        <div class="list" id="listaE"></div>
+        <div class="btns"><button class="alt" id="novoE">Novo atleta</button></div>
+      </div>
+    </div>
+    <div class="sec"><h2>Quadras agora</h2></div>
+    <div class="courts" id="courtsE"></div>
+  </section>
+
+  <!-- ATLETA: celular do próprio atleta -->
+  <section id="v-atleta" class="hide">
+    <div id="escolha" class="panel hide">
+      <h2>Quem é você?</h2>
+      <p class="mute">Escolha seu nome uma vez e este celular lembra de você</p>
+      <input id="buscaA" placeholder="Buscar" autocomplete="off" aria-label="Buscar seu nome">
+      <div class="list" id="listaA"></div>
+      <div class="btns"><button class="alt" id="novoA">Sou novo aqui</button></div>
+    </div>
+    <div id="meu" class="hide">
+      <div class="big" id="status"></div>
+      <div class="kpis two" id="meusFigs"></div>
+      <div class="panel">
+        <h2>Meus jogos</h2>
+        <div class="rows" id="hist"></div>
+        <div class="btns"><button class="alt" id="trocar">Não sou eu</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DONO -->
+  <section id="v-dono" class="hide">
+    <div class="kpis" id="figs"></div>
+    <div class="sec"><h2>Quadras agora</h2></div>
+    <div class="courts" id="courtsD"></div>
+    <div class="grid2 gap">
+      <div class="panel">
+        <h2>Atenção</h2>
+        <div id="alertas"></div>
+      </div>
+      <div class="panel">
+        <h2>Uso por quadra</h2>
+        <div id="usoQ"></div>
+      </div>
+    </div>
+    <div class="panel gap">
+      <h2>Financeiro por atleta</h2>
+      <div class="seg" id="periodo">
+        <button data-p="hoje" class="on">Hoje</button><button data-p="7">7 dias</button><button data-p="mes">Este mês</button><button data-p="tudo">Tudo</button>
+      </div>
+      <div class="rows" id="fin"></div>
+    </div>
+    <div class="grid2 gap">
+      <div class="panel">
+        <h2>Configuração</h2>
+        <form id="fCfg" class="form">
+          <div><label for="cNome">Nome da arena</label><input id="cNome"></div>
+          <div><label for="cPreco">Preço da hora de quadra (R$)</label><input id="cPreco" type="number" min="0" step="0.5" inputmode="decimal"></div>
+          <div><label for="cQuadras">Quadras (separe por vírgula)</label><input id="cQuadras"></div>
+          <div><label for="cMin">Mínimo de jogadores por quadra</label><input id="cMin" type="number" min="1" step="1"></div>
+          <div><label for="cTol">Tolerância antes de pedir revisão (minutos com menos que o mínimo)</label><input id="cTol" type="number" min="0" step="1"></div>
+          <button type="submit">Salvar</button>
+        </form>
+      </div>
+      <div class="panel">
+        <h2>Atletas e pulseiras</h2>
+        <div class="list" id="listaD"></div>
+        <div class="btns"><button class="alt" id="novoD">Novo atleta</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="dlg" class="dlg hide" role="dialog" aria-modal="true"><div id="dlgBox"></div></div>
+<div id="toast" class="toast hide" role="status"></div>
+
+<script>
+{
+const M=60000;
+const DEF={nome:"Minha arena",preco:50,quadras:["Quadra 1","Quadra 2"],min:4,tol:10};
+const S={cfg:{...DEF},atletas:[],visitas:[],pronto:false};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl=n=>n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const dur=m=>{m=Math.round(m);const h=Math.floor(m/60);return h?h+"h"+String(m%60).padStart(2,"0"):m+" min"};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const dia=t=>{const d=new Date(t);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const hhmm=t=>new Date(t).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+const ddmm=t=>new Date(t).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+let EU=null;try{EU=localStorage.getItem("arena.eu")}catch(e){}
+
+/* ---------- rateio: hora de quadra dividida por minuto entre quem está na quadra ---------- */
+function calcular(visitas,preco,minimo,agora){
+  const res={},quadras={},grupos={};
+  for(const v of visitas){
+    res[v.id]={valor:0,min:0,minBaixo:0};
+    const k=v.quadra+"|"+dia(v.entrada);
+    (grupos[k]??=[]).push({id:v.id,q:v.quadra,a:Math.floor(v.entrada/M),b:Math.max(Math.floor(v.entrada/M),Math.floor((v.saida??agora)/M))});
+  }
+  for(const k in grupos){
+    const vs=grupos[k],q=vs[0].q;
+    const pts=[...new Set(vs.flatMap(v=>[v.a,v.b]))].sort((x,y)=>x-y);
+    const Q=quadras[q]??={min:0,receita:0,porDia:{}};
+    for(let i=0;i<pts.length-1;i++){
+      const s=pts[i],e=pts[i+1],d=e-s;
+      const on=vs.filter(v=>v.a<=s&&v.b>=e);
+      if(!on.length)continue;
+      const custo=preco*d/60;
+      Q.min+=d;Q.receita+=custo;
+      const dk=k.split("|")[1];Q.porDia[dk]=(Q.porDia[dk]||0)+custo;
+      for(const v of on){const r=res[v.id];r.valor+=custo/on.length;r.min+=d;if(on.length<minimo)r.minBaixo+=d}
+    }
+  }
+  return {res,quadras};
+}
+window.__calcular=calcular;
+
+/* ---------- armazenamento: banco compartilhado do Claude, ou só neste aparelho ---------- */
+let db=null,local=false;
+const L={get(k,d){try{return JSON.parse(localStorage.getItem("arena."+k))??d}catch(e){return d}},put(k,v){try{localStorage.setItem("arena."+k,JSON.stringify(v))}catch(e){}}};
+async function salvar(col,id,dados){
+  if(db){try{await db.doc(col+"/"+id).set(dados)}catch(e){aviso(e.code==="invalid_argument"?"Você não tem permissão para gravar aqui.":"Não consegui salvar. Tente de novo.");throw e}return}
+  if(col==="config"){S.cfg={...DEF,...dados}}else{const arr=S[col];const i=arr.findIndex(x=>x.id===id);const o={id,...dados};i<0?arr.push(o):arr[i]=o}
+  L.put(col,col==="config"?S.cfg:S[col]);tudo();
+}
+function modoLocal(){
+  if(db||local)return;local=true;
+  S.cfg={...DEF,...L.get("config",{})};S.atletas=L.get("atletas",[]);S.visitas=L.get("visitas",[]);S.pronto=true;
+  const m=$("modo");m.textContent="Modo demonstração: os registros ficam só neste aparelho. Abra pelo link do Claude, com sua conta, para compartilhar entre os celulares.";m.classList.remove("hide");
+  tudo();
+}
+const espera=setTimeout(()=>{if(!db)modoLocal()},12000);
+(async()=>{
+  let x=null;try{x=await window.claude?.use?.("db")}catch(e){}
+  if(!x||local){clearTimeout(espera);modoLocal();return}
+  db=x;clearTimeout(espera);
+  const lento=setTimeout(()=>{const m=$("modo");m.textContent="Ainda buscando os dados… se demorar, confira sua internet.";m.classList.remove("hide")},10000);
+  const ok=snap=>{if(!snap.metadata?.fromCache){clearTimeout(lento);$("modo").classList.add("hide")}};
+  const erro=()=>{clearTimeout(lento);const m=$("modo");m.textContent="Perdi a conexão com os dados. Recarregue a página.";m.classList.remove("hide")};
+  db.doc("config/arena").onSnapshot(s=>{S.cfg={...DEF,...(s.exists?s.data():{})};S.pronto=true;ok(s);tudo()},erro);
+  db.collection("atletas").onSnapshot(s=>{S.atletas=s.docs.map(d=>({id:d.id,...d.data()}));ok(s);tudo()},erro);
+  db.collection("visitas").onSnapshot(s=>{S.visitas=s.docs.map(d=>({id:d.id,...d.data()}));ok(s);tudo()},erro);
+})();
+
+/* ---------- ações ---------- */
+const nomeDe=id=>S.atletas.find(a=>a.id===id)?.nome??"Atleta";
+const aberta=id=>S.visitas.find(v=>v.atleta===id&&!v.saida);
+async function entrar(aid,quadra){
+  const a=aberta(aid);
+  if(a){if(a.quadra===quadra){aviso("Você já está na "+quadra);return}await salvar("visitas",a.id,{...strip(a),saida:Date.now()})}
+  await salvar("visitas",uid(),{atleta:aid,quadra,entrada:Date.now(),saida:null,pago:false});
+  aviso(nomeDe(aid)+" entrou na "+quadra);
+}
+async function sair(aid,quando){
+  const a=aberta(aid);if(!a)return;
+  await salvar("visitas",a.id,{...strip(a),saida:quando??Date.now()});
+  const r=calc().res[a.id];
+  aviso(nomeDe(aid)+" saiu. "+dur(r?.min??0)+", "+brl(r?.valor??0));
+}
+const strip=o=>{const c={...o};delete c.id;return c};
+function calc(){return calcular(S.visitas,+S.cfg.preco||0,+S.cfg.min||4,Date.now())}
+
+/* ---------- diálogos ---------- */
+function abrir(html,bind){$("dlgBox").innerHTML=html;$("dlg").classList.remove("hide");bind?.($("dlgBox"));$("dlgBox").querySelector("input,button")?.focus()}
+function fechar(){$("dlg").classList.add("hide");$("dlgBox").innerHTML="";if(rota()==="entrada")$("tag").focus()}
+$("dlg").addEventListener("click",e=>{if(e.target.id==="dlg")fechar()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("dlg").classList.contains("hide"))fechar()});
+let tt;function aviso(t){const x=$("toast");x.textContent=t;x.classList.remove("hide");clearTimeout(tt);tt=setTimeout(()=>x.classList.add("hide"),3500)}
+
+function escolherQuadra(aid){
+  const a=aberta(aid);
+  const qs=S.cfg.quadras.map((q,i)=>`<button data-q="${i}" ${a?.quadra===q?'class="alt"':""}>${esc(q)}${a?.quadra===q?" (atual)":""}</button>`).join("");
+  abrir(`<h3>${esc(nomeDe(aid))}</h3>${a?`<p>Na ${esc(a.quadra)} desde ${hhmm(a.entrada)}</p><div class="btns"><button class="hot" id="dSair">Sair da quadra</button></div><p style="margin-top:16px">Ou trocar de quadra</p>`:`<p>Em qual quadra você vai jogar?</p>`}<div class="btns">${qs}</div><div class="btns"><button class="alt" id="dX">Cancelar</button></div>`,b=>{
+    b.querySelectorAll("[data-q]").forEach(x=>x.onclick=async()=>{fechar();await entrar(aid,S.cfg.quadras[+x.dataset.q])});
+    if(b.querySelector("#dSair"))b.querySelector("#dSair").onclick=async()=>{fechar();await sair(aid)};
+    b.querySelector("#dX").onclick=fechar;
+  });
+}
+function editarAtleta(at,depois){
+  abrir(`<h3>${at?.id?"Editar atleta":"Novo atleta"}</h3><form id="fA" class="form" style="margin-top:12px">
+    <div><label for="aNome">Nome</label><input id="aNome" required value="${esc(at?.nome)}"></div>
+    <div><label for="aTel">Telefone (opcional)</label><input id="aTel" inputmode="tel" value="${esc(at?.tel)}"></div>
+    <div><label for="aTag">Código da pulseira (opcional)</label><input id="aTag" autocomplete="off" value="${esc(at?.tag)}"></div>
+    <div class="btns"><button type="submit">Salvar</button><button type="button" class="alt" id="dX">Cancelar</button></div></form>`,b=>{
+    b.querySelector("#dX").onclick=fechar;
+    b.querySelector("#fA").onsubmit=async e=>{e.preventDefault();
+      const nome=b.querySelector("#aNome").value.trim();if(!nome)return;
+      const tag=b.querySelector("#aTag").value.trim();
+      const dono=tag&&S.atletas.find(a=>a.tag===tag&&a.id!==at?.id);
+      if(dono){aviso("Essa pulseira já é de "+dono.nome);return}
+      const id=at?.id??uid();
+      await salvar("atletas",id,{nome,tel:b.querySelector("#aTel").value.trim(),tag,criado:at?.criado??Date.now()});
+      fechar();depois?.(id);
+    };
+  });
+}
+
+/* ---------- desenho ---------- */
+function quadrasHTML(r){
+  const agora=Date.now();
+  return S.cfg.quadras.map(q=>{
+    const vs=S.visitas.filter(v=>!v.saida&&v.quadra===q).sort((a,b)=>a.entrada-b.entrada);
+    const n=vs.length,min=+S.cfg.min||4;
+    const pill=n===0?`<span class="pill">Livre</span>`:n<min?`<span class="pill warn">${n} de ${min} jogadores</span>`:`<span class="pill ok">${n} jogadores</span>`;
+    const chip=v=>`<div class="chip"><b>${esc(nomeDe(v.atleta).split(" ")[0])}</b> ${dur((agora-v.entrada)/M)}</div>`;
+    const half=Math.ceil(n/2);
+    const custo=n?brl((+S.cfg.preco||0)/60/n):"";
+    return `<article class="court"><header><h3>${esc(q)}</h3>${pill}</header>
+      <div class="field"><div class="lines"></div><div class="net"></div>
+      ${n?`<div class="side l">${vs.slice(0,half).map(chip).join("")}</div><div class="side r">${vs.slice(half).map(chip).join("")}</div>`:`<div class="empty">Livre</div>`}</div>
+      <div class="money"><span>${n?custo+" por minuto para cada um":brl(+S.cfg.preco||0)+" a hora"}</span><span class="meta">${n?"desde "+hhmm(vs[0].entrada):""}</span></div></article>`;
+  }).join("");
+}
+function listaAtletas(el,busca,onPick,extra){
+  const t=busca.trim().toLowerCase();
+  const as=S.atletas.filter(a=>!t||a.nome.toLowerCase().includes(t)).sort((a,b)=>a.nome.localeCompare(b.nome,"pt-BR"));
+  el.innerHTML=as.length?as.map(a=>{const v=aberta(a.id);const ini=a.nome.trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase();return `<button class="who ${v?"in":""}" data-id="${esc(a.id)}"><span class="av">${esc(ini)}</span><span class="nm">${esc(a.nome)}</span><span class="st">${extra?extra(a):v?esc(v.quadra):""}</span></button>`}).join(""):`<p class="mute">${S.atletas.length?"Ninguém com esse nome.":"Nenhum atleta cadastrado ainda."}</p>`;
+  el.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>onPick(b.dataset.id));
+}
+
+function vEntrada(){
+  $("courtsE").innerHTML=quadrasHTML();
+  listaAtletas($("listaE"),$("buscaE").value,escolherQuadra);
+}
+function vAtleta(r){
+  const eu=S.atletas.find(a=>a.id===EU);
+  $("escolha").classList.toggle("hide",!!eu);$("meu").classList.toggle("hide",!eu);
+  if(!eu){if(S.pronto)listaAtletas($("listaA"),$("buscaA").value,id=>{EU=id;try{localStorage.setItem("arena.eu",id)}catch(e){}tudo()});return}
+  const minhas=S.visitas.filter(v=>v.atleta===EU).sort((a,b)=>b.entrada-a.entrada);
+  const a=minhas.find(v=>!v.saida);
+  const st=$("status");
+  if(a){const x=r.res[a.id];
+    st.innerHTML=`<div class="lab"><span class="dot"></span>${esc(a.quadra)} desde ${hhmm(a.entrada)}</div><div class="val">${brl(x.valor)}</div><div class="lab">${dur(x.min)} em quadra, valor até agora</div><div class="btns"><button class="hot" id="bSair">Registrar saída</button><button class="alt" id="bTroca">Trocar de quadra</button></div>`;
+    $("bSair").onclick=()=>sair(EU);$("bTroca").onclick=()=>escolherQuadra(EU);
+  }else{
+    st.innerHTML=`<div class="lab">${esc(eu.nome)}</div><div class="out">Fora da quadra</div><div class="lab">Escolha a quadra para registrar a entrada</div><div class="btns">${S.cfg.quadras.map((q,i)=>`<button class="hot" data-q="${i}">${esc(q)}</button>`).join("")}</div>`;
+    st.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>entrar(EU,S.cfg.quadras[+b.dataset.q]));
+  }
+  const fech=minhas.filter(v=>v.saida);
+  const devo=fech.filter(v=>!v.pago).reduce((s,v)=>s+r.res[v.id].valor,0);
+  const mes=dia(Date.now()).slice(0,7);
+  const minMes=minhas.filter(v=>dia(v.entrada).startsWith(mes)).reduce((s,v)=>s+r.res[v.id].min,0);
+  $("meusFigs").innerHTML=`<div class="kpi"><small>A pagar</small><b class="acc">${brl(devo)}</b><small>jogos encerrados</small></div><div class="kpi"><small>Neste mês</small><b>${dur(minMes)}</b><small>de quadra</small></div>`;
+  $("hist").innerHTML=minhas.slice(0,60).map(v=>{const x=r.res[v.id];return `<div class="r"><div class="a"><div>${esc(v.quadra)}</div><small>${ddmm(v.entrada)} às ${hhmm(v.entrada)} · ${dur(x.min)}</small></div><div class="b"><span class="num">${brl(x.valor)}</span><span class="tag ${!v.saida?"live":v.pago?"":"due"}">${!v.saida?"Jogando":v.pago?"Pago":"A pagar"}</span></div></div>`}).join("")||`<p class="mute">Nenhum jogo ainda</p>`;
+}
+let PER="hoje";
+function noPeriodo(t){const d=new Date(),h=dia(t);if(PER==="hoje")return h===dia(d);if(PER==="7")return t>=d.getTime()-7*864e5;if(PER==="mes")return h.slice(0,7)===dia(d).slice(0,7);return true}
+function vDono(r){
+  const agora=Date.now(),hoje=dia(agora);
+  const recHoje=Object.values(r.quadras).reduce((s,q)=>s+(q.porDia[hoje]||0),0);
+  const minHoje=S.visitas.filter(v=>dia(v.entrada)===hoje);
+  const aberto=S.visitas.filter(v=>v.saida&&!v.pago).reduce((s,v)=>s+r.res[v.id].valor,0);
+  const emQuadra=S.visitas.filter(v=>!v.saida).length;
+  $("figs").innerHTML=`<div class="kpi"><small>Receita de hoje</small><b class="acc">${brl(recHoje)}</b><small>com jogos em andamento</small></div><div class="kpi"><small>A receber</small><b>${brl(aberto)}</b><small>jogos encerrados</small></div><div class="kpi"><small>Em quadra</small><b>${emQuadra}</b><small>${minHoje.length} entradas hoje</small></div>`;
+  $("courtsD").innerHTML=quadrasHTML();
+  // alertas
+  const al=[];
+  for(const v of S.visitas.filter(v=>!v.saida&&agora-v.entrada>3*36e5))al.push({t:`${esc(nomeDe(v.atleta))} está na ${esc(v.quadra)} há ${dur((agora-v.entrada)/M)}. Esqueceu de sair`,b:`<button class="sm hot" data-fim="${esc(v.id)}">Encerrar agora</button>`});
+  const tol=+S.cfg.tol||0;
+  for(const v of S.visitas.filter(v=>v.saida&&!v.revisado&&r.res[v.id].minBaixo>tol))al.push({t:`${esc(nomeDe(v.atleta))}, ${esc(v.quadra)} em ${ddmm(v.entrada)}: ${dur(r.res[v.id].minBaixo)} com menos de ${+S.cfg.min||4} jogadores. Pagou ${brl(r.res[v.id].valor)}.`,b:`<button class="sm alt" data-rev="${esc(v.id)}">Revisado</button>`});
+  $("alertas").innerHTML=al.length?al.map(a=>`<div class="alert"><span>${a.t}</span>${a.b}</div>`).join(""):`<p class="mute">Nada pendente. Aqui aparecem quem esqueceu de sair e jogos que ficaram com menos de ${+S.cfg.min||4} jogadores por mais de ${tol} min.</p>`;
+  $("alertas").querySelectorAll("[data-fim]").forEach(b=>b.onclick=()=>{const v=S.visitas.find(x=>x.id===b.dataset.fim);encerrar(v)});
+  $("alertas").querySelectorAll("[data-rev]").forEach(b=>b.onclick=()=>{const v=S.visitas.find(x=>x.id===b.dataset.rev);salvar("visitas",v.id,{...strip(v),revisado:true})});
+  // uso por quadra no período
+  const vsP=S.visitas.filter(v=>noPeriodo(v.entrada));
+  const sub=calcular(vsP,+S.cfg.preco||0,+S.cfg.min||4,agora);
+  const maxMin=Math.max(1,...S.cfg.quadras.map(q=>sub.quadras[q]?.min||0));
+  $("usoQ").innerHTML=`<p class="mute">${{hoje:"Hoje","7":"Últimos 7 dias",mes:"Este mês",tudo:"Todo o histórico"}[PER]}</p>`+S.cfg.quadras.map(q=>{const x=sub.quadras[q]||{min:0,receita:0};return `<div class="use"><div><span>${esc(q)}</span><span class="meta">${dur(x.min)} · ${brl(x.receita)}</span></div><div class="bar"><i style="width:${(x.min/maxMin*100).toFixed(1)}%"></i></div></div>`}).join("");
+  // financeiro
+  const porA={};
+  for(const v of vsP){const p=porA[v.atleta]??={min:0,val:0,aberto:0,ids:[]};const x=r.res[v.id];p.min+=x.min;p.val+=x.valor;if(!v.saida)p.jogando=true;if(v.saida&&!v.pago){p.aberto+=x.valor;p.ids.push(v.id)}}
+  const linhas=Object.entries(porA).sort((a,b)=>b[1].val-a[1].val);
+  $("fin").innerHTML=linhas.length?linhas.map(([id,p])=>`<div class="r"><div class="a"><div>${esc(nomeDe(id))}</div><small>${dur(p.min)} · total ${brl(p.val)}</small></div><div class="b">${p.ids.length?`<span class="num">${brl(p.aberto)}</span><button class="sm" data-pg="${esc(id)}">Recebido</button>`:`<span class="tag ${p.jogando?"live":""}">${p.jogando?"Jogando":"Pago"}</span>`}</div></div>`).join(""):`<p class="mute">Nenhum jogo neste período</p>`;
+  $("fin").querySelectorAll("[data-pg]").forEach(b=>b.onclick=async()=>{const p=porA[b.dataset.pg];b.disabled=true;for(const id of p.ids){const v=S.visitas.find(x=>x.id===id);await salvar("visitas",id,{...strip(v),pago:true,pagoEm:Date.now()})}aviso("Pagamento registrado: "+brl(p.aberto))});
+  listaAtletas($("listaD"),"",id=>editarAtleta(S.atletas.find(a=>a.id===id)),a=>a.tag?esc(a.tag):"Sem pulseira");
+  // config (não sobrescreve enquanto edita)
+  if(!$("fCfg").contains(document.activeElement)){
+    $("cNome").value=S.cfg.nome;$("cPreco").value=S.cfg.preco;$("cQuadras").value=S.cfg.quadras.join(", ");$("cMin").value=S.cfg.min;$("cTol").value=S.cfg.tol;
+  }
+}
+function encerrar(v){
+  const padrao=new Date(Math.min(Date.now(),v.entrada+2*36e5));
+  const hv=String(padrao.getHours()).padStart(2,"0")+":"+String(padrao.getMinutes()).padStart(2,"0");
+  abrir(`<h3>Encerrar jogo de ${esc(nomeDe(v.atleta))}</h3><p>Entrou na ${esc(v.quadra)} às ${hhmm(v.entrada)} de ${ddmm(v.entrada)}. A que horas saiu?</p><form id="fE" class="form"><div><label for="eHora">Hora da saída</label><input id="eHora" type="time" value="${hv}"></div><div class="btns"><button type="submit">Encerrar</button><button type="button" class="alt" id="dX">Cancelar</button></div></form>`,b=>{
+    b.querySelector("#dX").onclick=fechar;
+    b.querySelector("#fE").onsubmit=async e=>{e.preventDefault();const [h,m]=b.querySelector("#eHora").value.split(":").map(Number);const d=new Date(v.entrada);d.setHours(h,m,0,0);if(d.getTime()<v.entrada)d.setDate(d.getDate()+1);fechar();await salvar("visitas",v.id,{...strip(v),saida:Math.min(d.getTime(),Date.now())});aviso("Jogo encerrado")};
+  });
+}
+
+/* ---------- rotas e eventos ---------- */
+const rota=()=>["entrada","atleta","dono"].includes(location.hash.slice(1))?location.hash.slice(1):(EU?"atleta":"entrada");
+function tudo(){
+  const r=calc(),v=rota();
+  $("arenaNome").textContent=S.cfg.nome;
+  $("arenaInfo").textContent=brl(+S.cfg.preco||0)+" a hora · dividido por minuto · "+S.cfg.quadras.length+" quadras";
+  $("clock").textContent=new Date().toLocaleString("pt-BR",{weekday:"short",hour:"2-digit",minute:"2-digit"});
+  for(const n of ["entrada","atleta","dono"]){$("v-"+n).classList.toggle("hide",n!==v);$("tab-"+n).classList.toggle("on",n===v)}
+  if(v==="entrada")vEntrada();else if(v==="atleta")vAtleta(r);else vDono(r);
+}
+addEventListener("hashchange",()=>{tudo();if(rota()==="entrada")$("tag").focus()});
+setInterval(tudo,30000);
+$("buscaE").addEventListener("input",vEntrada);
+$("buscaA").addEventListener("input",()=>tudo());
+$("novoE").onclick=()=>editarAtleta(null,id=>escolherQuadra(id));
+$("novoD").onclick=()=>editarAtleta(null);
+$("novoA").onclick=()=>editarAtleta(null,id=>{EU=id;try{localStorage.setItem("arena.eu",id)}catch(e){}tudo()});
+$("trocar").onclick=()=>{EU=null;try{localStorage.removeItem("arena.eu")}catch(e){}tudo()};
+function porTag(t){if(!$("dlg").classList.contains("hide"))return;$("tag").value=t;$("fTag").requestSubmit()}
+if("NDEFReader" in window){
+  let dentro=false;try{dentro=window.top!==window}catch(e){dentro=true}
+  if(dentro){$("nfcMsg").textContent="Este celular tem NFC, mas o leitor só funciona com a página aberta direto no Chrome, fora do Claude."}
+  else{$("nfcBtn").classList.remove("hide");$("nfcMsg").textContent="Toque no botão uma vez. Depois é só encostar a pulseira ou o cartão atrás do celular, com a tela ligada.";
+  $("nfcBtn").onclick=async()=>{try{const r=new NDEFReader();await r.scan();
+    r.onreading=e=>{const t=(e.serialNumber||"").replace(/:/g,"").toUpperCase();if(t){navigator.vibrate?.(120);porTag(t)}};
+    r.onreadingerror=()=>aviso("Não consegui ler. Encoste de novo, devagar.");
+    $("nfcBtn").textContent="Leitor NFC ligado";$("nfcBtn").disabled=true;aviso("Leitor ligado. Encoste a pulseira.")}
+  catch(err){$("nfcMsg").textContent="O NFC não ligou: "+(err.name==="NotAllowedError"?"permissão negada. Libere o NFC para o site nas configurações do Chrome.":err.name==="NotSupportedError"?"o NFC do celular está desligado ou não existe. Ligue em Configurações > Conexões > NFC.":String(err.message||err))}};}
+}
+$("fTag").onsubmit=e=>{e.preventDefault();const t=$("tag").value.trim();$("tag").value="";if(!t)return;
+  const a=S.atletas.find(x=>x.tag===t);
+  if(a){escolherQuadra(a.id);return}
+  abrir(`<h3>Pulseira nova</h3><p>O código ${esc(t)} ainda não é de ninguém. De quem é?</p><input id="bP" placeholder="Buscar" aria-label="Buscar atleta"><div class="list" id="lP"></div><div class="btns"><button class="alt" id="nP">Atleta novo</button><button class="alt" id="dX">Cancelar</button></div>`,b=>{
+    const pick=async id=>{const at=S.atletas.find(x=>x.id===id);await salvar("atletas",id,{...strip(at),tag:t});fechar();escolherQuadra(id)};
+    const ref=()=>listaAtletas(b.querySelector("#lP"),b.querySelector("#bP").value,pick,x=>x.tag?"já tem pulseira":"");
+    b.querySelector("#bP").oninput=ref;ref();
+    b.querySelector("#nP").onclick=()=>editarAtleta({tag:t},id=>escolherQuadra(id));
+    b.querySelector("#dX").onclick=fechar;
+  });
+};
+$("periodo").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;PER=b.dataset.p;$("periodo").querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));tudo()});
+$("fCfg").onsubmit=async e=>{e.preventDefault();
+  const quadras=$("cQuadras").value.split(",").map(s=>s.trim()).filter(Boolean);
+  if(!quadras.length){aviso("Informe pelo menos uma quadra");return}
+  await salvar("config","arena",{nome:$("cNome").value.trim()||DEF.nome,preco:Math.max(0,+$("cPreco").value||0),quadras,min:Math.max(1,Math.round(+$("cMin").value||4)),tol:Math.max(0,Math.round(+$("cTol").value||0))});
+  document.activeElement?.blur();aviso("Configuração salva");
+};
+tudo();
+}
+</script>
+</body>
+</html>
