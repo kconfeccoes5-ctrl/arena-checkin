@@ -39,7 +39,7 @@ label{display:block;font-size:13px;color:var(--ink2);margin-bottom:4px}
 .top{background:var(--card);border-bottom:1px solid var(--line);padding:12px max(4vw,16px);position:sticky;top:0;z-index:5}
 .top .row{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:1240px;margin:auto}
 .brand{display:flex;gap:12px;align-items:center}
-.mark{flex:none;width:32px;height:32px;border-radius:8px;background:var(--sand);position:relative;overflow:hidden}
+.mark{display:block;flex:none;width:32px;height:32px;border-radius:8px;background:var(--sand);position:relative;overflow:hidden}
 .mark::before{content:"";position:absolute;inset:6px;border:1.5px solid var(--court);border-radius:1px}
 .mark i{position:absolute;left:15px;top:3px;bottom:3px;width:2px;background:var(--ink)}
 .top small{display:block;color:var(--ink2);font-size:13px}
@@ -120,13 +120,13 @@ main{max-width:1240px;margin:auto;padding:16px max(4vw,16px) 48px}
 <body>
 <header class="top">
   <div class="row">
-    <div class="brand"><span class="mark" aria-hidden="true"><i></i></span><div><h1 id="arenaNome">Arena</h1><small id="arenaInfo">Carregando</small></div></div>
+    <div class="brand"><a href="#dono" class="mark" id="markLink" aria-label="Área do dono"><i></i></a><div><h1 id="arenaNome">Arena</h1><small id="arenaInfo">Carregando</small></div></div>
     <small id="clock" class="meta"></small>
   </div>
   <nav>
     <a href="#entrada" id="tab-entrada">Entrada</a>
     <a href="#atleta" id="tab-atleta">Atleta</a>
-    <a href="#dono" id="tab-dono">Dono</a>
+    <a href="#dono" id="tab-dono" class="hide">Dono</a>
   </nav>
 </header>
 <main>
@@ -176,6 +176,18 @@ main{max-width:1240px;margin:auto;padding:16px max(4vw,16px) 48px}
   </section>
 
   <!-- DONO -->
+  <section id="v-trava" class="hide">
+    <div class="panel" style="max-width:420px;margin:24px auto">
+      <h2>Área do dono</h2>
+      <p class="mute" id="travaMsg">Só o dono da arena acessa esta área</p>
+      <form id="fPin" class="form hide">
+        <div><label for="pin" id="pinLab">PIN do dono</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" minlength="4" maxlength="8"></div>
+        <div id="pin2Box" class="hide"><label for="pin2">Repita o PIN</label><input id="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8"></div>
+        <button type="submit" id="pinBtn">Entrar</button>
+      </form>
+      <div class="btns"><button class="alt" id="travaVolta">Voltar para a entrada</button></div>
+    </div>
+  </section>
   <section id="v-dono" class="hide">
     <div class="kpis" id="figs"></div>
     <div class="sec"><h2>Quadras agora</h2></div>
@@ -208,6 +220,7 @@ main{max-width:1240px;margin:auto;padding:16px max(4vw,16px) 48px}
           <div><label for="cTol">Tolerância antes de pedir revisão (minutos com menos que o mínimo)</label><input id="cTol" type="number" min="0" step="1"></div>
           <button type="submit">Salvar</button>
         </form>
+        <div class="btns"><button class="alt" id="bloq">Sair da área do dono</button></div>
       </div>
       <div class="panel">
         <h2>Atletas e pulseiras</h2>
@@ -435,13 +448,38 @@ function encerrar(v){
 
 /* ---------- rotas e eventos ---------- */
 const rota=()=>["entrada","atleta","dono"].includes(location.hash.slice(1))?location.hash.slice(1):(EU?"atleta":"entrada");
+/* ---------- acesso do dono ---------- */
+let DONO=false;
+try{DONO=sessionStorage.getItem("arena.dono")==="1"}catch(e){}
+(async()=>{try{const u=await window.claude?.use?.("user");if(u&&await u.isOwner()){DONO=true;tudo()}}catch(e){}})();
+async function hash(s){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("arena:"+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){return "p"+s}}
+function vTrava(){
+  const sozinho=!window.claude;
+  $("fPin").classList.toggle("hide",!sozinho);
+  if(!sozinho){$("travaMsg").textContent="Só o dono da arena acessa esta área";return}
+  const tem=!!L.get("pin",null);
+  $("travaMsg").textContent=tem?"Digite o PIN para ver o financeiro e a configuração":"Primeiro acesso: crie um PIN de 4 a 8 números para proteger esta área neste celular";
+  $("pin2Box").classList.toggle("hide",tem);$("pinBtn").textContent=tem?"Entrar":"Criar PIN";
+}
+$("fPin").onsubmit=async e=>{e.preventDefault();
+  const p=$("pin").value.trim(),salvo=L.get("pin",null);
+  if(!/^\d{4,8}$/.test(p)){aviso("Use de 4 a 8 números");return}
+  if(!salvo){if(p!==$("pin2").value.trim()){aviso("Os PINs não são iguais");return}L.put("pin",await hash(p))}
+  else if(await hash(p)!==salvo){aviso("PIN errado");$("pin").value="";return}
+  $("pin").value="";$("pin2").value="";DONO=true;try{sessionStorage.setItem("arena.dono","1")}catch(e){}tudo();
+};
+$("travaVolta").onclick=()=>{location.hash="entrada"};
+$("bloq").onclick=()=>{DONO=false;try{sessionStorage.removeItem("arena.dono")}catch(e){}location.hash="entrada";tudo()};
 function tudo(){
   const r=calc(),v=rota();
   $("arenaNome").textContent=S.cfg.nome;
   $("arenaInfo").textContent=brl(+S.cfg.preco||0)+" a hora · dividido por minuto · "+S.cfg.quadras.length+" quadras";
   $("clock").textContent=new Date().toLocaleString("pt-BR",{weekday:"short",hour:"2-digit",minute:"2-digit"});
-  for(const n of ["entrada","atleta","dono"]){$("v-"+n).classList.toggle("hide",n!==v);$("tab-"+n).classList.toggle("on",n===v)}
-  if(v==="entrada")vEntrada();else if(v==="atleta")vAtleta(r);else vDono(r);
+  const trava=v==="dono"&&!DONO;
+  for(const n of ["entrada","atleta","dono"]){$("v-"+n).classList.toggle("hide",n!==v||trava);$("tab-"+n).classList.toggle("on",n===v)}
+  $("v-trava").classList.toggle("hide",!trava);
+  $("tab-dono").classList.toggle("hide",!DONO);
+  if(trava)vTrava();else if(v==="entrada")vEntrada();else if(v==="atleta")vAtleta(r);else vDono(r);
 }
 addEventListener("hashchange",()=>{tudo();if(rota()==="entrada")$("tag").focus()});
 setInterval(tudo,30000);
