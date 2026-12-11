@@ -272,7 +272,7 @@ async function salvar(col,id,dados){
 function modoLocal(){
   if(db||local)return;local=true;
   S.cfg={...DEF,...L.get("config",{})};S.atletas=L.get("atletas",[]);S.visitas=L.get("visitas",[]);S.pronto=true;
-  const m=$("modo");m.textContent="Modo demonstração: os registros ficam só neste aparelho. Abra pelo link do Claude, com sua conta, para compartilhar entre os celulares.";m.classList.remove("hide");
+  const m=$("modo");m.textContent=window.claude?"Modo demonstração: os registros ficam só neste aparelho. Abra pelo link do Claude, com sua conta, para compartilhar entre os celulares.":"Versão de teste do leitor NFC: os registros ficam só neste celular.";m.classList.remove("hide");
   tudo();
 }
 const espera=setTimeout(()=>{if(!db)modoLocal()},12000);
